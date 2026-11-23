@@ -70,6 +70,22 @@ val buildRust by tasks.registering(Exec::class) {
 
 tasks.named("preBuild") { dependsOn(buildRust) }
 
+// Match API 26 and 35 in Robolectric's DefaultSdkProvider. Resolve each SDK
+// separately because Gradle otherwise selects one version of the same module.
+val robolectricSdkJars = listOf(
+    "8.0.0_r4-robolectric-r1-i7",
+    "15-robolectric-13954326-i7",
+).map { version ->
+    configurations.detachedConfiguration(
+        dependencies.create("org.robolectric:android-all-instrumented:$version"),
+    ).apply { isTransitive = false }
+}
+val robolectricSdkDirectory = layout.buildDirectory.dir("robolectric-sdk-jars")
+val stageRobolectricSdkJars by tasks.registering(Sync::class) {
+    from(robolectricSdkJars)
+    into(robolectricSdkDirectory)
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
@@ -104,6 +120,10 @@ val recordScreenGallery by tasks.registering {
     dependsOn("testDebugUnitTest")
 }
 tasks.withType<Test>().configureEach {
+    // Gradle resolves the SDKs before the test JVM starts, including for the gallery.
+    dependsOn(stageRobolectricSdkJars)
+    inputs.files(stageRobolectricSdkJars).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("robolectric.dependency.dir", robolectricSdkDirectory.get().asFile.absolutePath)
     val recording = gradle.startParameter.taskNames.any { it.endsWith("recordScreenGallery") }
     systemProperty("babytrack.gallery.case", providers.gradleProperty("galleryCase").orElse("").get())
     val galleryViewport = providers.gradleProperty("galleryViewport").orElse("phone").get()

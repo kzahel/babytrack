@@ -136,6 +136,14 @@ Misses build with `cargo install --locked`; both hits and misses check the
 executable's exact version before adding its directory to `PATH`. The cache
 action itself is pinned to an immutable commit.
 
+The scaffold caches Gradle dependencies separately for the Android app and
+the native Kotlin smoke, keyed by their build configuration and wrapper.
+Android resolves the pinned Robolectric API 26 and 35 SDK JARs through
+Gradle before starting the test JVM. Debug and release unit tests and the
+screen gallery read the same staged JARs from the app build directory.
+Update the SDK coordinates when changing Robolectric or the test API levels.
+The Android scaffold job retains unit-test XML on failure.
+
 ### Temporary Askama compiler source
 
 The workspace patches UniFFI's `askama_derive` to upstream Askama revision

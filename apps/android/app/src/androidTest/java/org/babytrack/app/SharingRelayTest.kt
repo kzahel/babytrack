@@ -100,20 +100,27 @@ class SharingRelayTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database = context.filesDir.resolve("families.db")
         val family = NativeLocalStore.open(database.absolutePath).use {
-            it.createFamily(System.currentTimeMillis())
+            val now = System.currentTimeMillis()
+            // A sole empty local Family goes through first-run onboarding.
+            val existingFamily = it.createFamily(now)
+            it.addChild(existingFamily, "Existing child", now)
+            it.createFamily(now)
         }
         context.getSharedPreferences("tracker_selection", android.content.Context.MODE_PRIVATE)
             .edit().putString("family", family.familyId.hex()).remove("child").commit()
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.onNodeWithText(context.getString(R.string.add_child))
-                .performScrollTo().performClick()
+            val addChild = context.getString(R.string.add_child)
+            composeRule.waitUntil(25_000) {
+                composeRule.onAllNodesWithText(addChild).fetchSemanticsNodes().size == 1
+            }
+            composeRule.onNodeWithText(addChild).performScrollTo().performClick()
             composeRule.onNodeWithText(context.getString(R.string.create_child_profile))
                 .assertIsDisplayed()
             composeRule.onNodeWithText(context.getString(R.string.child_age_unknown))
                 .assertIsDisplayed()
             composeRule.onNodeWithText(context.getString(R.string.child_name))
                 .performTextInput("Profile child")
-            composeRule.onAllNodesWithText(context.getString(R.string.add_child)).onLast().performClick()
+            composeRule.onAllNodesWithText(addChild).onLast().performClick()
             composeRule.waitUntil(25_000) {
                 NativeLocalStore.open(database.absolutePath).use { local ->
                     local.children(family).any { child -> child.name == "Profile child" }

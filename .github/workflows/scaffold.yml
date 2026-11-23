@@ -72,6 +72,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            core-ffi/tests/kotlin/*.gradle.kts
+            core-ffi/tests/kotlin/gradle/wrapper/gradle-wrapper.properties
       - name: Run Kotlin and available Swift bindings
         run: bash scripts/check_native_smoke.sh
 
@@ -118,6 +122,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            apps/android/**/*.gradle.kts
+            apps/android/gradle.properties
+            core-ffi/tests/kotlin/gradle/wrapper/gradle-wrapper.properties
       - uses: android-actions/setup-android@v4.0.4
       - name: Install cargo-ndk
         uses: ./.github/actions/install-rust-tool
@@ -170,6 +179,13 @@ jobs:
           path: |
             apps/android/app/build/outputs/apk/debug/app-debug.apk
             apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+      - name: Keep Android unit-test failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: babytrack-android-unit-test-reports
+          path: apps/android/app/build/test-results/
+          if-no-files-found: ignore
 
   android-relay:
     name: Android real-relay emulator

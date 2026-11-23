@@ -183,6 +183,19 @@ At `ae310d4`, [run 43882473432](https://github.com/kzahel/babytrack/actions/runs
 passed all seven required jobs, including the browser shared flows in both
 origin modes and the Android real-relay emulator.
 
+2026-11-23 scheduled CI repair: the
+[November 22](https://github.com/kzahel/babytrack/actions/runs/45023168321) and
+[November 23](https://github.com/kzahel/babytrack/actions/runs/45196852095)
+runs failed during Robolectric's runtime Maven fetch. The
+[November 18 run](https://github.com/kzahel/babytrack/actions/runs/44310039646)
+also saw HTTP 429 while resolving the native Kotlin build. The
+[layout topic](../topics/repository-layout.md#ci-triggers-and-rust-tool-installation)
+owns Gradle caching and SDK staging. A separate
+[November 20 emulator failure](https://github.com/kzahel/babytrack/actions/runs/44739792193)
+exposed the child-creation test's dependence on prior Family state. The
+test now seeds an existing Family, selects its own empty Family, and waits
+for the Add child action on the Family screen.
+
 ## Ordered delivery handoffs
 
 | Checkpoint | Owning work and exit evidence | Flow-level observation |
